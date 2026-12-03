@@ -1,9 +1,9 @@
 ## Interface: 16001
 ## Title: Brewski
-## Notes: Conjure Water becomes Conjure Beer: the spell and the water it makes get beer names and a beer can icon in the spellbook, action bars, bags, tooltips, cast bar, and chat. A speech bubble that only you see says a line when you conjure or drink beer: /brewski on | off | say <text>.
+## Notes: Conjure Water becomes Conjure Beer: the spell and the water it makes get beer names and a beer can icon in the spellbook, action bars, bags, tooltips, cast bar, and chat. A speech bubble that only you see says a line when you conjure or drink beer: /brewski on | off | say <text>. Give each rank your own name: /brewski rank <n> <name>.
 ## Author: Cody
 ## SavedVariables: BrewskiDB
-## Version: 0.2.0
+## Version: 0.3.0
 
 Core.lua
 Brewski.lua

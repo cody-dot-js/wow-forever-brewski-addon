@@ -4,6 +4,14 @@
 local _, ns = ...
 local Core = ns.Core
 
+-- The settings: defaults until the game loads the saved ones.
+local db = Core.Settings(nil)
+
+--- The beer name of a spell or an item, with your own spell names.
+local function Beer(kind, id)
+  return Core.Beer(kind, id, db.names)
+end
+
 -- File IDs of the water icons, from the game. A texture set to one of them
 -- may show beer; a texture set to any other file is skipped at once.
 local waterIcons = {}
@@ -47,7 +55,7 @@ end
 local function OnSetTexture(texture, file)
   if not waterIcons[file] then return end
   local ok, kind, id, entry = pcall(Shows, texture)
-  local name = ok and Core.Beer(kind, id)
+  local name = ok and Beer(kind, id)
   if not name then return end
   texture:SetTexture(Core.ICON)
   -- The spellbook writes the name just before the icon.
@@ -58,7 +66,7 @@ hooksecurefunc(getmetatable(CreateFrame("Frame"):CreateTexture()).__index, "SetT
 -- Tooltips: the first line is the name.
 local function RenameTooltip(kind)
   return function(tooltip, data)
-    local name = data and Core.Beer(kind, data.id)
+    local name = data and Beer(kind, data.id)
     local tooltipName = name and tooltip.GetName and tooltip:GetName()
     local line = tooltipName and _G[tooltipName .. "TextLeft1"]
     if line then line:SetText(name) end
@@ -72,7 +80,7 @@ end
 -- The cast bar text.
 if PlayerCastingBarFrame and PlayerCastingBarFrame.HandleCastStart then
   hooksecurefunc(PlayerCastingBarFrame, "HandleCastStart", function(bar)
-    local name = bar.Text and Core.Beer("spell", select(9, UnitCastingInfo(bar.unit)))
+    local name = bar.Text and Beer("spell", select(9, UnitCastingInfo(bar.unit)))
     if name then bar.Text:SetText(name) end
   end)
 end
@@ -80,7 +88,7 @@ end
 -- Chat: "You create: [Conjured Sparkling Beer]." and "You have learned a new
 -- spell: [Conjure Beer]."
 local function ChatFilter(_, _, message, ...)
-  local beer = Core.RewriteLinks(message)
+  local beer = Core.RewriteLinks(message, db.names)
   if beer ~= message then return false, beer, ... end
 end
 local AddFilter = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
@@ -91,7 +99,6 @@ end
 
 -- The speech bubble: the line above the character when you conjure or drink
 -- beer. Only you see it. The game does not let an add-on /say outdoors.
-local db = Core.Settings(nil)
 local bubble, shownAt
 
 local function Speak(line)

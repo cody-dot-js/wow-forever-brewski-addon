@@ -12,9 +12,9 @@ Fake.realPrint = print
 
 -- Icon file IDs of client build 1.60.1.71139. Each water icon is also the
 -- icon of something that is not water.
-Fake.SPELL_ICONS = { [5504] = 132793, [10140] = 132805, [116] = 135846 }
+Fake.SPELL_ICONS = { [5504] = 132793, [10140] = 132805, [468766] = 132830, [116] = 135846 }
 Fake.ITEM_ICONS = { [8078] = 132798, [2288] = 132794, [159] = 132794, [1072] = 132798 }
-Fake.SPELL_NAMES = { [5504] = "Conjure Water", [10140] = "Conjure Water", [116] = "Frostbolt" }
+Fake.SPELL_NAMES = { [5504] = "Conjure Water", [10140] = "Conjure Water", [468766] = "Conjure Water", [116] = "Frostbolt" }
 
 -- One method table per widget type, shared by each widget of that type, as
 -- in the game: the add-on hooks the method table of textures. A field that a

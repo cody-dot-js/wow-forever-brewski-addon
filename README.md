@@ -43,6 +43,18 @@ When you conjure beer or drink beer, a speech bubble above your character says a
 | `/brewski say <text>` | Sets your own line, for example `/brewski say Cheers!`. With no text, goes back to the default. |
 | `/brewski test` | Shows the bubble now. |
 
+## Your own spell names
+
+Each rank of Conjure Water can have its own name. It shows in the spellbook, tooltips, the cast bar, and chat.
+
+| Command | What it does |
+| --- | --- |
+| `/brewski rank` | Shows each rank and its name. |
+| `/brewski rank <n> <name>` | Renames rank `n`, for example `/brewski rank 8 Conjure Lager`. |
+| `/brewski rank <n>` | Gives rank `n` the default name again. |
+
+Rank 8 makes Mountain Spring Water. A new name shows the next time the game draws the spell: open the spellbook again.
+
 The game keeps your settings (`BrewskiDB`) for each account.
 
 ## Install
@@ -139,7 +151,7 @@ If that is a beer spell or a beer item, the texture gets the beer icon. Many oth
 | File | Purpose |
 | --- | --- |
 | `Brewski.toc` | The add-on manifest. |
-| `Core.lua` | The pure core: the IDs, the beer names, the chat link rewrite, the drink check, the settings, and the commands. It does not touch the game API. |
+| `Core.lua` | The pure core: the IDs and ranks, the beer names and your own names, the chat link rewrite, the drink check, the settings, and the commands. It does not touch the game API. |
 | `Brewski.lua` | The edges: the texture hook, the tooltip post-calls, the cast bar hook, the chat filters, the speech bubble, and `/brewski`. |
 | `Media/beer.tga` | The icon, 64 × 64. |
 | `tools/beer.svg` | The source of the icon. |
@@ -181,7 +193,7 @@ This writes `dist/Brewski-<version>.zip` from the last commit. To publish a rele
 - **Go by the ID, not by the icon.** The water icons are also the icons of other items.
 - **Keep the hot path lean.** The texture hook stops after one table lookup for each file that is not a water icon.
 - **Validate at the boundary.** A frame with a wrong shape gives no change and no error.
-- **Write less code.** No libraries. One setting for the line, and one slash command.
+- **Write less code.** No libraries. Settings for the line and the spell names, and one slash command.
 - **Prove it works.** Tests check what a player sees, and each test can fail.
 
 ## Legal
