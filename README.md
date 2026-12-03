@@ -85,6 +85,18 @@ To update, run `git pull` in that folder.
 
 Coding agents: see [AGENTS.md](AGENTS.md).
 
+## Your own icon
+
+To use your own picture as the icon on your machine only:
+
+```sh
+tools/local_icon.sh ~/Downloads/my-can.png
+```
+
+The picture fits in 64 × 64. Git ignores the change, so you cannot commit it by mistake, and a `git pull` keeps it. Start the game again to see it. To go back to the default icon, run `tools/local_icon.sh --reset`.
+
+If a `git pull` stops because `Media/beer.tga` changed, run `--reset`, pull, then run the script with your picture again.
+
 ## How it works
 
 `Core.lua` has the spell IDs and the item IDs, from the client tables of build 1.60.1.71139, and the beer name of each.
@@ -118,6 +130,7 @@ If that is a beer spell or a beer item, the texture gets the beer icon. Many oth
 | `Media/beer.tga` | The icon, 64 × 64. |
 | `tools/beer.svg` | The source of the icon. |
 | `tools/build_icon.sh` | Builds `Media/beer.tga` from `tools/beer.svg`. Needs `rsvg-convert` and ImageMagick. |
+| `tools/local_icon.sh` | Puts your own picture in `Media/beer.tga`, on this machine only. Needs ImageMagick. |
 | `tools/package.sh` | Builds and validates the release zip. |
 | `tests/` | The tests. Not part of the release zip. |
 

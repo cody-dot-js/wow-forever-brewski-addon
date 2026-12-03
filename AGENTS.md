@@ -32,7 +32,8 @@ Read [README.md](README.md) first: **How it works** and **Design rules**.
 - Keep the texture hook cheap: it runs for each texture in the UI. Return after one table lookup for a file that is not a water icon.
 - IDs come from the client tables on wago.tools (`SpellName`, `SpellEffect` with effect 24, `ItemSparse`) for build 1.60.1.71139.
 - The source of the game UI for a client build is on wago.tools. Read it before you hook a new frame.
-- To change the icon, edit `tools/beer.svg` and run `tools/build_icon.sh`.
+- To change the icon, edit `tools/beer.svg` and run `tools/build_icon.sh`. The icon stays an original drawing: no brand logos or trademarks in the repository.
+- A user who wants their own picture runs `tools/local_icon.sh <picture>`. Do not commit that picture.
 - A new add-on file goes in `Brewski.toc` and in the file list in `tools/package.sh`. A new file that is not for the game goes in `.gitattributes`.
 - Run `tools/package.sh` after a commit that adds or removes a file.
 - You cannot run the game. Tell the user which behaviour is not tested in the game.
