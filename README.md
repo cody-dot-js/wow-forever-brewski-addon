@@ -32,7 +32,18 @@ Where you see the change:
 
 Only the display changes. The spell, the items, and their effects are the same. Water that you buy, such as Refreshing Spring Water, stays water.
 
-There are no options and no commands.
+## The line
+
+When you conjure beer or drink beer, a speech bubble above your character says a line: "It's beer time!" by default. Only you see it. Nothing goes to chat or to a channel. (The game does not let an add-on use /say outdoors.)
+
+| Command | What it does |
+| --- | --- |
+| `/brewski` | Shows the line and if it is on. |
+| `/brewski on` / `/brewski off` | Turns the line on or off. |
+| `/brewski say <text>` | Sets your own line, for example `/brewski say Cheers!`. With no text, goes back to the default. |
+| `/brewski test` | Shows the bubble now. |
+
+The game keeps your settings (`BrewskiDB`) for each account.
 
 ## Install
 
@@ -110,6 +121,8 @@ If a `git pull` stops because `Media/beer.tga` changed, run `--reset`, pull, the
 
 If that is a beer spell or a beer item, the texture gets the beer icon. Many other items use the water icons (Full Moonshine has the icon of Conjured Sparkling Water), so the add-on goes by the ID, never by the icon. A texture set to any other file costs one table lookup.
 
+**The line.** `UNIT_SPELLCAST_SUCCEEDED` for a Conjure Water spell shows the bubble. A drink is harder: bought drinks cast the same drink spells as the conjured water (Refreshing Spring Water casts the spell of Conjured Water). So the add-on shows the bubble only for a drink spell and a lower count of conjured water (`C_Item.GetItemCount`, `BAG_UPDATE_DELAYED`) within 2 seconds, in either order.
+
 **Names.** A tooltip post-call (`TooltipDataProcessor`) writes the first line. A hook on `PlayerCastingBarFrame:HandleCastStart` writes the cast bar text. A chat filter on `CHAT_MSG_LOOT` and `CHAT_MSG_SYSTEM` writes the names in links. The spellbook name is written with the spellbook icon.
 
 ## Limits
@@ -117,6 +130,7 @@ If that is a beer spell or a beer item, the texture gets the beer icon. Many oth
 - **Not in macros.** An action button with a macro keeps the water icon.
 - **Not in each window.** The loot window, the trade window, and the merchant show water.
 - **Bank away from the bank.** A bank view of Baganator away from the banker shows water.
+- **Bubble position.** The bubble is a little above the centre of the screen, where the default camera shows your head. It does not follow your character.
 - **English names.** The beer names are in English, also on a client in another language.
 - **Client.** The frame fields are from build 1.60.1.71139. If a patch changes them, a place shows water again. It gives no error.
 
@@ -125,8 +139,8 @@ If that is a beer spell or a beer item, the texture gets the beer icon. Many oth
 | File | Purpose |
 | --- | --- |
 | `Brewski.toc` | The add-on manifest. |
-| `Core.lua` | The pure core: the IDs, the beer names, and the chat link rewrite. It does not touch the game API. |
-| `Brewski.lua` | The edges: the texture hook, the tooltip post-calls, the cast bar hook, and the chat filters. |
+| `Core.lua` | The pure core: the IDs, the beer names, the chat link rewrite, the drink check, the settings, and the commands. It does not touch the game API. |
+| `Brewski.lua` | The edges: the texture hook, the tooltip post-calls, the cast bar hook, the chat filters, the speech bubble, and `/brewski`. |
 | `Media/beer.tga` | The icon, 64 × 64. |
 | `tools/beer.svg` | The source of the icon. |
 | `tools/build_icon.sh` | Builds `Media/beer.tga` from `tools/beer.svg`. Needs `rsvg-convert` and ImageMagick. |
@@ -144,8 +158,8 @@ This needs [LuaJIT](https://luajit.org/) or Lua 5.1.
 
 | File | What it proves |
 | --- | --- |
-| `tests/core_test.lua` | The IDs map to the correct names, and chat links get beer names. Other links do not change. |
-| `tests/addon_test.lua` | The full add-on runs on a fake game API (`tests/fake_game.lua`). It checks the icons and names that a player sees on action bars, in bags, in the spellbook, on the cast bar, in tooltips, and in chat. Items with a water icon that are not water keep it. |
+| `tests/core_test.lua` | The IDs map to the correct names, and chat links get beer names. Other links do not change. A drink of beer is found in either order of events; bought water and late bag changes are not. The commands change the settings. |
+| `tests/addon_test.lua` | The full add-on runs on a fake game API (`tests/fake_game.lua`). It checks the icons and names that a player sees on action bars, in bags, in the spellbook, on the cast bar, in tooltips, and in chat. Items with a water icon that are not water keep it. It checks the bubble for a conjure, a drink of beer, a drink of bought water, on and off, and saved settings. |
 
 The fake game API uses strict globals: a read or a write of an undefined global is an error.
 
@@ -167,7 +181,7 @@ This writes `dist/Brewski-<version>.zip` from the last commit. To publish a rele
 - **Go by the ID, not by the icon.** The water icons are also the icons of other items.
 - **Keep the hot path lean.** The texture hook stops after one table lookup for each file that is not a water icon.
 - **Validate at the boundary.** A frame with a wrong shape gives no change and no error.
-- **Write less code.** No libraries, no options, no saved variables, no slash command.
+- **Write less code.** No libraries. One setting for the line, and one slash command.
 - **Prove it works.** Tests check what a player sees, and each test can fail.
 
 ## Legal

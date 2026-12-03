@@ -1,5 +1,5 @@
 -- The edges: game hooks that put the beer names and icon where a player sees
--- the spell or the water. The logic is in Core.lua.
+-- the spell or the water, and the speech bubble. The logic is in Core.lua.
 
 local _, ns = ...
 local Core = ns.Core
@@ -87,4 +87,71 @@ local AddFilter = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or Cha
 if AddFilter then
   AddFilter("CHAT_MSG_LOOT", ChatFilter)
   AddFilter("CHAT_MSG_SYSTEM", ChatFilter)
+end
+
+-- The speech bubble: the line above the character when you conjure or drink
+-- beer. Only you see it. The game does not let an add-on /say outdoors.
+local db = Core.Settings(nil)
+local bubble, shownAt
+
+local function Speak(line)
+  if not bubble then
+    bubble = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    bubble:SetBackdrop({
+      bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+      edgeSize = 16,
+      insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+    bubble:SetBackdropColor(0, 0, 0, 0.8)
+    bubble:SetFrameStrata("HIGH")
+    bubble:SetPoint("BOTTOM", UIParent, "CENTER", 0, 80)
+    bubble.text = bubble:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+    bubble.text:SetPoint("CENTER")
+  end
+  bubble.text:SetText(line)
+  bubble:SetSize(bubble.text:GetStringWidth() + 32, bubble.text:GetStringHeight() + 20)
+  bubble:Show()
+  local at = GetTime()
+  shownAt = at
+  C_Timer.After(4, function()
+    if shownAt == at then bubble:Hide() end
+  end)
+end
+
+local function BeerCount()
+  local total = 0
+  for id in pairs(Core.ITEMS) do
+    total = total + (C_Item.GetItemCount(id) or 0)
+  end
+  return total
+end
+
+local watch
+local events = CreateFrame("Frame")
+events:RegisterEvent("ADDON_LOADED")
+events:RegisterEvent("PLAYER_ENTERING_WORLD")
+events:RegisterEvent("BAG_UPDATE_DELAYED")
+events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+events:SetScript("OnEvent", function(_, event, arg1, _, spellID)
+  if event == "ADDON_LOADED" and arg1 == "Brewski" then
+    BrewskiDB = Core.Settings(BrewskiDB)
+    db = BrewskiDB
+  elseif event == "PLAYER_ENTERING_WORLD" then
+    watch = Core.NewDrinkWatch(BeerCount())
+  elseif not watch then
+    return
+  elseif event == "BAG_UPDATE_DELAYED" then
+    if watch.Count(BeerCount(), GetTime()) and db.speak then Speak(db.line) end
+  elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+    local beer = Core.SPELLS[spellID] or (Core.DRINKS[spellID] and watch.Drink(GetTime()))
+    if beer and db.speak then Speak(db.line) end
+  end
+end)
+
+SLASH_BREWSKI1 = "/brewski"
+SlashCmdList.BREWSKI = function(input)
+  local message, speakNow = Core.Command(db, input)
+  if message then print(message) end
+  if speakNow then Speak(db.line) end
 end

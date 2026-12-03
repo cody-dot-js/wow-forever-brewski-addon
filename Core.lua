@@ -56,3 +56,73 @@ function Core.RewriteLinks(message)
     return head .. "[" .. (Core.Beer(kind, id) or name) .. "]|h"
   end))
 end
+
+--- The drink spell of each beer item (spell ID -> true), from the ItemEffect
+--- table. Bought drinks use the same spells: Refreshing Spring Water casts
+--- 430 too. So a drink spell alone does not prove beer; see NewDrinkWatch.
+Core.DRINKS = {
+  [430] = true, [431] = true, [432] = true, [1133] = true,
+  [1135] = true, [1137] = true, [22734] = true, [468767] = true,
+}
+
+--- Seconds between the drink spell and the bag change that make one drink.
+Core.DRINK_WINDOW = 2
+
+--- Tells when the player drinks beer: a drink spell and a lower beer count
+--- within DRINK_WINDOW seconds, in either order (the game does not promise
+--- an order). `count` is the beer count now. Drink(now) and Count(count, now)
+--- return true for a drink of beer.
+function Core.NewDrinkWatch(count)
+  local watch = { count = count }
+  local drankAt, droppedAt
+  function watch.Drink(now)
+    if droppedAt and now - droppedAt <= Core.DRINK_WINDOW then
+      droppedAt = nil
+      return true
+    end
+    drankAt = now
+    return false
+  end
+  function watch.Count(newCount, now)
+    local dropped = newCount < watch.count
+    watch.count = newCount
+    if not dropped then return false end
+    if drankAt and now - drankAt <= Core.DRINK_WINDOW then
+      drankAt = nil
+      return true
+    end
+    droppedAt = now
+    return false
+  end
+  return watch
+end
+
+--- The line that the character says. Set your own with /brewski say <text>.
+Core.DEFAULT_LINE = "It's beer time!"
+
+--- Fills the saved settings with defaults. Returns the same table.
+function Core.Settings(db)
+  db = type(db) == "table" and db or {}
+  if type(db.speak) ~= "boolean" then db.speak = true end
+  if type(db.line) ~= "string" or db.line == "" then db.line = Core.DEFAULT_LINE end
+  return db
+end
+
+local HELP = "/brewski on | off | say <text> | test"
+
+--- Runs a /brewski command on the settings. Returns the text to print, and
+--- true if the add-on must show the line now.
+function Core.Command(db, input)
+  local word, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
+  word = word:lower()
+  if word == "on" or word == "off" then
+    db.speak = word == "on"
+    return "Brewski: the line is " .. word .. "."
+  elseif word == "say" then
+    db.line = rest ~= "" and rest or Core.DEFAULT_LINE
+    return 'Brewski: the line is "' .. db.line .. '".', true
+  elseif word == "test" then
+    return nil, true
+  end
+  return string.format('Brewski: the line is %s: "%s". %s', db.speak and "on" or "off", db.line, HELP)
+end

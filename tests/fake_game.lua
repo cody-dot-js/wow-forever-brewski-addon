@@ -8,6 +8,7 @@
 -- does not know fails too.
 
 local Fake = {}
+Fake.realPrint = print
 
 -- Icon file IDs of client build 1.60.1.71139. Each water icon is also the
 -- icon of something that is not water.
@@ -29,19 +30,46 @@ for _, methods in pairs(Methods) do
   function methods:GetParent() return self.parent end
 end
 function Methods.Frame:CreateTexture() return Fake.New("Texture", self) end
-function Methods.Frame:CreateFontString() return Fake.New("FontString", self) end
+function Methods.Frame:CreateFontString() return Fake.New("FontString", self, { text = "" }) end
 function Methods.Frame:GetName() return self.name end
+function Methods.Frame:RegisterEvent(event) self.events[event] = true end
+function Methods.Frame:RegisterUnitEvent(event, unit)
+  assert(unit == "player")
+  self.events[event] = true
+end
+function Methods.Frame:SetScript(what, fn) self.scripts[what] = fn end
+function Methods.Frame:SetSize(width, height) self.width, self.height = width, height end
+function Methods.Frame:Show() self.shown = true end
+function Methods.Frame:Hide() self.shown = false end
+function Methods.Frame:SetBackdrop(backdrop) self.backdrop = backdrop end
+-- Style calls have no result that a test reads.
+for _, name in ipairs({ "SetBackdropColor", "SetFrameStrata", "SetPoint" }) do
+  Methods.Frame[name] = function() end
+end
+Methods.FontString.SetPoint = function() end
+-- A character is 7 wide, a line 14 high.
+function Methods.FontString:GetStringWidth() return 7 * #self.text end
+function Methods.FontString:GetStringHeight() return 14 end
 function Methods.Texture:SetTexture(file) self.file = file end
 function Methods.FontString:SetText(text) self.text = text end
 
 function Fake.New(kind, parent, fields)
   local widget = fields or {}
   widget.parent = parent
+  if kind == "Frame" then
+    widget.events, widget.scripts = {}, {}
+    Fake.frames[#Fake.frames + 1] = widget
+  end
   return setmetatable(widget, metatables[kind])
 end
 
 --- Installs the fake API as globals.
 function Fake.Install()
+  Fake.frames = {}       -- each frame, to send events to
+  Fake.counts = {}       -- item ID -> count in the bags
+  Fake.now = 100         -- GetTime()
+  Fake.timers = {}       -- { at, fn } from C_Timer.After
+  Fake.printed = {}      -- lines that the add-on printed
   Fake.actions = {}      -- action slot -> { kind, id }
   Fake.bags = {}         -- bag -> slot -> item ID
   Fake.casting = nil     -- the spell ID that the player casts
@@ -77,6 +105,7 @@ function Fake.Install()
     },
     C_Spell = { GetSpellTexture = function(id) return Fake.SPELL_ICONS[id] end },
     C_Item = {
+      GetItemCount = function(id) return Fake.counts[id] or 0 end,
       GetItemInfoInstant = function(id)
         if Fake.ITEM_ICONS[id] then return id, "Consumable", "Food & Drink", "", Fake.ITEM_ICONS[id] end
       end,
@@ -102,15 +131,28 @@ function Fake.Install()
       end,
     },
     PlayerCastingBarFrame = bar,
+    UIParent = Fake.New("Frame", nil),
+    GetTime = function() return Fake.now end,
+    C_Timer = { After = function(seconds, fn) table.insert(Fake.timers, { Fake.now + seconds, fn }) end },
+    SlashCmdList = {},
+    print = function(text) table.insert(Fake.printed, text) end,
     GameTooltipTextLeft1 = Fake.tooltipLine,
   }
   for key, value in pairs(globals) do
     rawset(_G, key, value)
   end
   Fake.globals = globals
+  -- The add-on owns these globals: the saved settings and the slash command.
+  local own = { BrewskiDB = true, SLASH_BREWSKI1 = true }
   setmetatable(_G, {
-    __index = function(_, key) error("read of an undefined global: " .. tostring(key), 2) end,
-    __newindex = function(_, key) error("write of an unexpected global: " .. tostring(key), 2) end,
+    __index = function(_, key)
+      if own[key] then return nil end
+      error("read of an undefined global: " .. tostring(key), 2)
+    end,
+    __newindex = function(_, key, value)
+      if not own[key] then error("write of an unexpected global: " .. tostring(key), 2) end
+      rawset(_G, key, value)
+    end,
   })
 end
 
@@ -120,6 +162,9 @@ function Fake.Uninstall()
   for key in pairs(Fake.globals) do
     rawset(_G, key, nil)
   end
+  rawset(_G, "BrewskiDB", nil)
+  rawset(_G, "SLASH_BREWSKI1", nil)
+  print = Fake.realPrint
   Methods.Texture.SetTexture = function(self, file) self.file = file end
 end
 
@@ -183,6 +228,53 @@ function Fake.Chat(event, message)
     message = changed or message
   end
   return message
+end
+
+--- Sends a game event to each frame that registered it.
+function Fake.Event(event, ...)
+  for _, frame in ipairs(Fake.frames) do
+    if frame.events[event] and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, event, ...) end
+  end
+end
+
+--- The game loads the saved settings `saved` (nil for none), then logs in.
+function Fake.Login(saved)
+  rawset(_G, "BrewskiDB", saved)
+  Fake.Event("ADDON_LOADED", "Brewski")
+  Fake.Event("PLAYER_ENTERING_WORLD")
+end
+
+--- Time goes by: runs the C_Timer callbacks that are due.
+function Fake.Wait(seconds)
+  Fake.now = Fake.now + seconds
+  local due = {}
+  for i = #Fake.timers, 1, -1 do
+    if Fake.timers[i][1] <= Fake.now then table.insert(due, 1, table.remove(Fake.timers, i)) end
+  end
+  for _, timer in ipairs(due) do timer[2]() end
+end
+
+--- The player casts spell `id` to the end.
+function Fake.CastDone(id)
+  Fake.Event("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-guid", id)
+end
+
+--- The bags change: item `id` has `count` now.
+function Fake.SetCount(id, count)
+  Fake.counts[id] = count
+  Fake.Event("BAG_UPDATE_DELAYED")
+end
+
+--- The player types /brewski with `input`.
+function Fake.Slash(input)
+  SlashCmdList.BREWSKI(input)
+end
+
+--- The text of the speech bubble that a player sees, or nil.
+function Fake.Bubble()
+  for _, frame in ipairs(Fake.frames) do
+    if frame.backdrop and frame.shown ~= false then return frame.text.text end
+  end
 end
 
 return Fake
