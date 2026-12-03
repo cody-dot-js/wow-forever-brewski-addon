@@ -193,3 +193,21 @@ Case("the panel shows changes from commands", function()
   eq(c.boxes[7].text, "Stout", "the water of rank 3")
   eq(c.check.checked, false, "off")
 end)
+
+-- The client hides some values ("secret" values). An add-on that reads one
+-- gets an error. The fake marks a value as secret; the add-on must leave it
+-- alone, so a secret water icon or a secret spell ID shows no beer.
+Case("secret values", function()
+  Fake.Login(nil)
+  Fake.secrets[132805] = true
+  eq(Fake.ActionButton(1, "spell", 10140).icon.file, 132805, "a secret icon file (the damage meter in combat)")
+  Fake.secrets[132805] = nil
+  Fake.secrets[5504] = true
+  eq(Fake.ActionButton(2, "spell", 5504).icon.file, 132793, "a secret spell ID on an action")
+  eq(Fake.Tooltip("spell", 5504, "Conjure Water"), "Conjure Water", "a secret spell ID in a tooltip")
+  Fake.CastDone(5504)
+  eq(Fake.Bubble(), nil, "a secret spell ID in a cast event")
+  local message = "|Hspell:10140:0|h[Conjure Water]|h"
+  Fake.secrets[message] = true
+  eq(Fake.Chat("CHAT_MSG_SYSTEM", message), message, "a secret chat message")
+end)

@@ -8,7 +8,15 @@ local Core = ns.Core
 local db = Core.Settings(nil)
 
 --- The beer name of a spell or an item, with your own spell names.
+-- The client hides some values from add-ons, such as icons and spells in
+-- combat data ("secret" values). An add-on that uses one as a table key or
+-- in a string function gets an error. Each hook stops at a secret value.
+local IsSecret = issecretvalue or function() return false end
+
+--- The beer name of a spell or an item, with your own names. Nil for a
+--- secret value.
 local function Beer(kind, id)
+  if IsSecret(kind) or IsSecret(id) then return nil end
   return Core.Beer(kind, id, db)
 end
 
@@ -53,7 +61,7 @@ end
 -- One hook covers each place that draws the icon, also frames that other
 -- add-ons make.
 local function OnSetTexture(texture, file)
-  if not waterIcons[file] then return end
+  if IsSecret(file) or not waterIcons[file] then return end
   local ok, kind, id, entry = pcall(Shows, texture)
   local name = ok and Beer(kind, id)
   if not name then return end
@@ -88,6 +96,7 @@ end
 -- Chat: "You create: [Conjured Sparkling Beer]." and "You have learned a new
 -- spell: [Conjure Beer]."
 local function ChatFilter(_, _, message, ...)
+  if IsSecret(message) then return end
   local beer = Core.RewriteLinks(message, db)
   if beer ~= message then return false, beer, ... end
 end
@@ -151,6 +160,7 @@ events:SetScript("OnEvent", function(_, event, arg1, _, spellID)
   elseif event == "BAG_UPDATE_DELAYED" then
     if watch.Count(BeerCount(), GetTime()) and db.speak then Speak(db.line) end
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+    if IsSecret(spellID) then return end
     local beer = Core.SPELLS[spellID] or (Core.DRINKS[spellID] and watch.Drink(GetTime()))
     if beer and db.speak then Speak(db.line) end
   end

@@ -3,7 +3,7 @@
 ## Notes: Conjure Water becomes Conjure Beer: the spell and the water it makes get beer names and a beer can icon in the spellbook, action bars, bags, tooltips, cast bar, and chat. A speech bubble that only you see says a line when you conjure or drink beer: /brewski on | off | say <text>. Give each rank and its water your own names. Options: Options > AddOns > Brewski, or /brewski.
 ## Author: Cody
 ## SavedVariables: BrewskiDB
-## Version: 0.5.0
+## Version: 0.5.1
 
 Core.lua
 Brewski.lua

@@ -79,6 +79,7 @@ function Fake.Install()
   Fake.now = 100         -- GetTime()
   Fake.timers = {}       -- { at, fn } from C_Timer.After
   Fake.printed = {}      -- lines that the add-on printed
+  Fake.secrets = {}      -- values that the client hides from add-ons
   Fake.actions = {}      -- action slot -> { kind, id }
   Fake.bags = {}         -- bag -> slot -> item ID
   Fake.casting = nil     -- the spell ID that the player casts
@@ -156,6 +157,7 @@ function Fake.Install()
     PlayerCastingBarFrame = bar,
     UIParent = Fake.New("Frame", nil),
     GetTime = function() return Fake.now end,
+    issecretvalue = function(value) return Fake.secrets[value] == true end,
     C_Timer = { After = function(seconds, fn) table.insert(Fake.timers, { Fake.now + seconds, fn }) end },
     SlashCmdList = {},
     print = function(text) table.insert(Fake.printed, text) end,

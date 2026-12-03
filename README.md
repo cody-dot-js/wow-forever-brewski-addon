@@ -205,7 +205,7 @@ This writes `dist/Brewski-<version>.zip` from the last commit. To publish a rele
 - **Pure core, effects at the edges.** The names are in `Core.lua`. `Brewski.lua` calls them.
 - **Go by the ID, not by the icon.** The water icons are also the icons of other items.
 - **Keep the hot path lean.** The texture hook stops after one table lookup for each file that is not a water icon.
-- **Validate at the boundary.** A frame with a wrong shape gives no change and no error.
+- **Validate at the boundary.** A frame with a wrong shape gives no change and no error. The client hides some values from add-ons ("secret" values, such as the icons of the damage meter in combat). Each hook stops at a secret value (`issecretvalue`), because a secret table key or string gives an error.
 - **Write less code.** No libraries. Settings for the line and the spell names, one panel, and one slash command. The panel and the commands use the same setters in `Core.lua`.
 - **Prove it works.** Tests check what a player sees, and each test can fail.
 

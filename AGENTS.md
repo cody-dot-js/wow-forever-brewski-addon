@@ -29,6 +29,7 @@ Read [README.md](README.md) first: **How it works** and **Design rules**.
 - Run `luajit tests/run.lua` after each change. Each file must print `ok`.
 - A new test must be able to fail: break the code, see the test fail, then restore the code.
 - Find a spell or an item by its ID, never by its icon: many other items use the water icons.
+- Check `issecretvalue` before you use a value from the game as a table key or in a string function. The texture hook sees each texture in the UI, also the secret icons of the damage meter in combat.
 - Keep the texture hook cheap: it runs for each texture in the UI. Return after one table lookup for a file that is not a water icon.
 - IDs come from the client tables on wago.tools (`SpellName`, `SpellEffect` with effect 24, `ItemSparse`) for build 1.60.1.71139.
 - The source of the game UI for a client build is on wago.tools. Read it before you hook a new frame.
