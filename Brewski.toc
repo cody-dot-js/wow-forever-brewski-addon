@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Brewski
+## Notes: Conjure Water becomes Conjure Beer: the spell and the water it makes get beer names and a beer can icon in the spellbook, action bars, bags, tooltips, cast bar, and chat.
+## Author: Cody
+## Version: 0.1.0
+
+Core.lua
+Brewski.lua
