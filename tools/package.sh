@@ -22,6 +22,7 @@ Brewski/Core.lua
 Brewski/LICENSE
 Brewski/Media/
 Brewski/Media/beer.tga
+Brewski/Options.lua
 Brewski/README.md
 Brewski/Brewski.lua
 Brewski/Brewski.toc"

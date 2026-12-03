@@ -42,6 +42,15 @@ function Methods.Frame:SetSize(width, height) self.width, self.height = width, h
 function Methods.Frame:Show() self.shown = true end
 function Methods.Frame:Hide() self.shown = false end
 function Methods.Frame:SetBackdrop(backdrop) self.backdrop = backdrop end
+-- Buttons, check buttons, and text boxes.
+function Methods.Frame:SetText(text) self.text = text end
+function Methods.Frame:GetText() return self.text end
+function Methods.Frame:SetChecked(checked) self.checked = checked and true or false end
+function Methods.Frame:GetChecked() return self.checked end
+function Methods.Frame:ClearFocus() self.focus = false end
+for _, name in ipairs({ "SetAutoFocus", "SetMaxLetters" }) do
+  Methods.Frame[name] = function() end
+end
 -- Style calls have no result that a test reads.
 for _, name in ipairs({ "SetBackdropColor", "SetFrameStrata", "SetPoint" }) do
   Methods.Frame[name] = function() end
@@ -88,7 +97,21 @@ function Fake.Install()
   Fake.castBar = bar
 
   local globals = {
-    CreateFrame = function(_, _, parent) return Fake.New("Frame", parent) end,
+    CreateFrame = function(kind, _, parent, template)
+      return Fake.New("Frame", parent, { type = kind, template = template, text = "" })
+    end,
+    Settings = {
+      RegisterCanvasLayoutCategory = function(frame, name)
+        Fake.panel = frame
+        return { name = name, GetID = function() return "Brewski-category" end }
+      end,
+      RegisterAddOnCategory = function(category) Fake.category = category end,
+      OpenToCategory = function(id)
+        assert(id == "Brewski-category", "opened a category that the add-on did not register")
+        Fake.panel.shown = true
+        Fake.panel.scripts.OnShow(Fake.panel)
+      end,
+    },
     hooksecurefunc = function(object, method, hook)
       local original = assert(rawget(object, method), "no method to hook: " .. method)
       rawset(object, method, function(...)
@@ -275,6 +298,34 @@ function Fake.Bubble()
   for _, frame in ipairs(Fake.frames) do
     if frame.backdrop and frame.shown ~= false then return frame.text.text end
   end
+end
+
+--- The controls of the options panel, top to bottom: the check button, then
+--- each text box, then each button.
+function Fake.Controls()
+  local controls = { boxes = {}, buttons = {} }
+  for _, frame in ipairs(Fake.frames) do
+    if frame.parent == Fake.panel then
+      if frame.type == "CheckButton" then controls.check = frame
+      elseif frame.type == "EditBox" then table.insert(controls.boxes, frame)
+      elseif frame.type == "Button" then table.insert(controls.buttons, frame) end
+    end
+  end
+  return controls
+end
+
+--- The player clicks a button or a check button.
+function Fake.Click(control)
+  if control.type == "CheckButton" then control:SetChecked(not control:GetChecked()) end
+  control.scripts.OnClick(control, "LeftButton")
+end
+
+--- The player types `text` in a text box, then presses `key`: "Enter",
+--- "Escape", or "away" (clicks somewhere else).
+function Fake.Type(box, text, key)
+  box:SetText(text)
+  local script = ({ Enter = "OnEnterPressed", Escape = "OnEscapePressed", away = "OnEditFocusLost" })[key]
+  box.scripts[script](box)
 end
 
 return Fake

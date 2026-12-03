@@ -95,3 +95,13 @@ eq(Core.Command(s, "rank 8"), "Brewski: rank 8 is Conjure Beer.", "rank with no 
 eq(Core.Command(s, "rank 9 Nope"):match("^Brewski: Rank 1: Conjure Beer") ~= nil, true, "no rank 9: the list")
 eq(next(Core.Settings({ names = { [468766] = "", [116] = "Fireball", [5504] = 7 } }).names), nil, "bad saved names")
 eq(Core.Settings({ names = { [468766] = "Conjure Miller Lite" } }).names[468766], "Conjure Miller Lite", "a saved name")
+
+-- Setters for the options panel.
+s = Core.Settings(nil)
+eq(Core.SetLine(s, "  Cheers!  "), "Cheers!", "a line, trimmed")
+eq(Core.SetLine(s, "   "), Core.DEFAULT_LINE, "an empty line gives the default")
+eq(Core.SetRankName(s, 8, " Conjure Lager "), "Conjure Lager", "a rank name, trimmed")
+eq(s.names[468766], "Conjure Lager", "saved by spell ID")
+eq(Core.SetRankName(s, 8, "Conjure Beer"), "Conjure Beer", "the beer name")
+eq(s.names[468766], nil, "the beer name is not saved as your own")
+eq(Core.SetRankName(s, 9, "Nope"), nil, "no rank 9")

@@ -32,13 +32,23 @@ Where you see the change:
 
 Only the display changes. The spell, the items, and their effects are the same. Water that you buy, such as Refreshing Spring Water, stays water.
 
+## Options
+
+Open **Options → AddOns → Brewski**, or type `/brewski`. The panel has:
+
+- a check button to turn the line on or off,
+- the line, with a **Test** button,
+- a name for each rank of Conjure Water, with a **Default** button.
+
+Press Enter or click somewhere else to save a text box. Press Escape to go back. The commands below change the same settings.
+
 ## The line
 
 When you conjure beer or drink beer, a speech bubble above your character says a line: "It's beer time!" by default. Only you see it. Nothing goes to chat or to a channel. (The game does not let an add-on use /say outdoors.)
 
 | Command | What it does |
 | --- | --- |
-| `/brewski` | Shows the line and if it is on. |
+| `/brewski` | Opens the options. |
 | `/brewski on` / `/brewski off` | Turns the line on or off. |
 | `/brewski say <text>` | Sets your own line, for example `/brewski say Cheers!`. With no text, goes back to the default. |
 | `/brewski test` | Shows the bubble now. |
@@ -153,6 +163,7 @@ If that is a beer spell or a beer item, the texture gets the beer icon. Many oth
 | `Brewski.toc` | The add-on manifest. |
 | `Core.lua` | The pure core: the IDs and ranks, the beer names and your own names, the chat link rewrite, the drink check, the settings, and the commands. It does not touch the game API. |
 | `Brewski.lua` | The edges: the texture hook, the tooltip post-calls, the cast bar hook, the chat filters, the speech bubble, and `/brewski`. |
+| `Options.lua` | The options panel in **Options → AddOns**. |
 | `Media/beer.tga` | The icon, 64 × 64. |
 | `tools/beer.svg` | The source of the icon. |
 | `tools/build_icon.sh` | Builds `Media/beer.tga` from `tools/beer.svg`. Needs `rsvg-convert` and ImageMagick. |
@@ -171,7 +182,7 @@ This needs [LuaJIT](https://luajit.org/) or Lua 5.1.
 | File | What it proves |
 | --- | --- |
 | `tests/core_test.lua` | The IDs map to the correct names, and chat links get beer names. Other links do not change. A drink of beer is found in either order of events; bought water and late bag changes are not. The commands change the settings. |
-| `tests/addon_test.lua` | The full add-on runs on a fake game API (`tests/fake_game.lua`). It checks the icons and names that a player sees on action bars, in bags, in the spellbook, on the cast bar, in tooltips, and in chat. Items with a water icon that are not water keep it. It checks the bubble for a conjure, a drink of beer, a drink of bought water, on and off, and saved settings. |
+| `tests/addon_test.lua` | The full add-on runs on a fake game API (`tests/fake_game.lua`). It checks the icons and names that a player sees on action bars, in bags, in the spellbook, on the cast bar, in tooltips, and in chat. Items with a water icon that are not water keep it. It checks the bubble for a conjure, a drink of beer, a drink of bought water, on and off, and saved settings. It drives each control of the options panel and checks the saved settings. |
 
 The fake game API uses strict globals: a read or a write of an undefined global is an error.
 
@@ -193,7 +204,7 @@ This writes `dist/Brewski-<version>.zip` from the last commit. To publish a rele
 - **Go by the ID, not by the icon.** The water icons are also the icons of other items.
 - **Keep the hot path lean.** The texture hook stops after one table lookup for each file that is not a water icon.
 - **Validate at the boundary.** A frame with a wrong shape gives no change and no error.
-- **Write less code.** No libraries. Settings for the line and the spell names, and one slash command.
+- **Write less code.** No libraries. Settings for the line and the spell names, one panel, and one slash command. The panel and the commands use the same setters in `Core.lua`.
 - **Prove it works.** Tests check what a player sees, and each test can fail.
 
 ## Legal

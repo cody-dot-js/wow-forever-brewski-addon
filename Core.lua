@@ -119,6 +119,27 @@ function Core.Settings(db)
   return db
 end
 
+local function Trim(text)
+  return (text or ""):match("^%s*(.-)%s*$")
+end
+
+--- Sets the line. Empty text gives the default line. Returns the line.
+function Core.SetLine(db, text)
+  text = Trim(text)
+  db.line = text ~= "" and text or Core.DEFAULT_LINE
+  return db.line
+end
+
+--- Sets your own name for a rank. Empty text or the beer name gives the
+--- beer name. Returns the name that the rank has now, or nil for no rank.
+function Core.SetRankName(db, rank, name)
+  local id = Core.RANKS[tonumber(rank)]
+  if not id then return nil end
+  name = Trim(name)
+  db.names[id] = (name ~= "" and name ~= Core.SPELLS[id]) and name or nil
+  return Core.Beer("spell", id, db.names)
+end
+
 local HELP = "/brewski on | off | say <text> | test | rank [<n> [<name>]]"
 
 --- The text of /brewski rank: each rank and its name.
@@ -139,16 +160,14 @@ function Core.Command(db, input)
     db.speak = word == "on"
     return "Brewski: the line is " .. word .. "."
   elseif word == "say" then
-    db.line = rest ~= "" and rest or Core.DEFAULT_LINE
-    return 'Brewski: the line is "' .. db.line .. '".', true
+    return 'Brewski: the line is "' .. Core.SetLine(db, rest) .. '".', true
   elseif word == "test" then
     return nil, true
   elseif word == "rank" then
     local rank, name = rest:match("^(%d+)%s*(.-)$")
-    local id = Core.RANKS[tonumber(rank or "")]
-    if not id then return RankList(db) end
-    db.names[id] = name ~= "" and name or nil
-    return "Brewski: rank " .. rank .. " is " .. Core.Beer("spell", id, db.names) .. "."
+    local now = rank and Core.SetRankName(db, rank, name)
+    if not now then return RankList(db) end
+    return "Brewski: rank " .. rank .. " is " .. now .. "."
   end
   return string.format('Brewski: the line is %s: "%s". %s', db.speak and "on" or "off", db.line, HELP)
 end

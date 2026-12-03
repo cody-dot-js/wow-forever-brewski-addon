@@ -156,8 +156,16 @@ events:SetScript("OnEvent", function(_, event, arg1, _, spellID)
   end
 end)
 
+-- For Options.lua: the settings now, and the bubble.
+function ns.Settings() return db end
+ns.Speak = Speak
+
 SLASH_BREWSKI1 = "/brewski"
 SlashCmdList.BREWSKI = function(input)
+  if (input or ""):match("^%s*$") and ns.OpenOptions then
+    ns.OpenOptions()
+    return
+  end
   local message, speakNow = Core.Command(db, input)
   if message then print(message) end
   if speakNow then Speak(db.line) end
