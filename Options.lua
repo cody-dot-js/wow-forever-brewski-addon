@@ -1,6 +1,6 @@
 -- The options panel: Options > AddOns > Brewski, or /brewski. It changes the
--- same settings as the /brewski commands, through Core.SetLine and
--- Core.SetRankName.
+-- same settings as the /brewski commands, through Core.SetLine,
+-- Core.SetRankName, and Core.SetWaterName.
 
 local _, ns = ...
 local Core = ns.Core
@@ -9,6 +9,7 @@ if not (Settings and Settings.RegisterCanvasLayoutCategory and Settings.Register
 
 local panel = CreateFrame("Frame")
 local refreshers = {}
+local buttons = {}
 
 --- Puts the settings in each control. The panel does this each time it opens,
 --- so a change from a /brewski command shows.
@@ -26,6 +27,7 @@ end
 
 local function Button(text, width, anchor)
   local button = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+  table.insert(buttons, button)
   button:SetSize(width, 22)
   button:SetPoint("LEFT", anchor, "RIGHT", 8, 0)
   button:SetText(text)
@@ -69,16 +71,22 @@ local line = TextBox(84, -106, 300, function(db) return db.line end,
   function(text) return Core.SetLine(ns.Settings(), text) end)
 Button("Test", 80, line):SetScript("OnClick", function() ns.Speak(ns.Settings().line) end)
 
--- The spell names.
-Label("Spell names", "GameFontNormal", 16, -150)
+-- The names: for each rank, the spell and the water that it makes.
+Label("Names", "GameFontNormal", 16, -150)
 Label("Leave a name empty to use the beer name.", "GameFontHighlightSmall", 16, -168)
+Label("Spell", "GameFontNormalSmall", 84, -186)
+Label("Water it makes", "GameFontNormalSmall", 300, -186)
 for rank, id in ipairs(Core.RANKS) do
-  local y = -190 - (rank - 1) * 28
+  local water = Core.WATERS[rank]
+  local y = -202 - (rank - 1) * 28
   Label("Rank " .. rank, "GameFontNormal", 20, y - 4)
-  local box = TextBox(84, y, 300, function(db) return Core.Beer("spell", id, db.names) end,
+  local spellBox = TextBox(84, y, 200, function(db) return Core.Beer("spell", id, db) end,
     function(text) return Core.SetRankName(ns.Settings(), rank, text) end)
-  Button("Default", 80, box):SetScript("OnClick", function()
-    box:SetText(Core.SetRankName(ns.Settings(), rank, ""))
+  local waterBox = TextBox(300, y, 200, function(db) return Core.Beer("item", water, db) end,
+    function(text) return Core.SetWaterName(ns.Settings(), rank, text) end)
+  Button("Default", 80, waterBox):SetScript("OnClick", function()
+    spellBox:SetText(Core.SetRankName(ns.Settings(), rank, ""))
+    waterBox:SetText(Core.SetWaterName(ns.Settings(), rank, ""))
   end)
 end
 

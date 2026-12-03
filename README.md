@@ -38,7 +38,7 @@ Open **Options → AddOns → Brewski**, or type `/brewski`. The panel has:
 
 - a check button to turn the line on or off,
 - the line, with a **Test** button,
-- a name for each rank of Conjure Water, with a **Default** button.
+- for each rank of Conjure Water: a name for the spell and a name for the water it makes, with a **Default** button for both.
 
 Press Enter or click somewhere else to save a text box. Press Escape to go back. The commands below change the same settings.
 
@@ -53,15 +53,17 @@ When you conjure beer or drink beer, a speech bubble above your character says a
 | `/brewski say <text>` | Sets your own line, for example `/brewski say Cheers!`. With no text, goes back to the default. |
 | `/brewski test` | Shows the bubble now. |
 
-## Your own spell names
+## Your own names
 
-Each rank of Conjure Water can have its own name. It shows in the spellbook, tooltips, the cast bar, and chat.
+Each rank of Conjure Water can have its own name, and so can the water that it makes. A spell name shows in the spellbook, tooltips, the cast bar, and chat. A water name shows in tooltips (bags, action bars) and chat.
 
 | Command | What it does |
 | --- | --- |
-| `/brewski rank` | Shows each rank and its name. |
-| `/brewski rank <n> <name>` | Renames rank `n`, for example `/brewski rank 8 Conjure Lager`. |
-| `/brewski rank <n>` | Gives rank `n` the default name again. |
+| `/brewski rank` | Shows each rank, its spell name, and its water name. |
+| `/brewski rank <n> <name>` | Renames the spell of rank `n`, for example `/brewski rank 8 Conjure Lager`. |
+| `/brewski rank <n>` | Gives the spell of rank `n` the default name again. |
+| `/brewski water <n> <name>` | Renames the water of rank `n`, for example `/brewski water 8 Can of Lager`. |
+| `/brewski water <n>` | Gives the water of rank `n` the default name again. |
 
 Rank 8 makes Mountain Spring Water. A new name shows the next time the game draws the spell: open the spellbook again.
 
@@ -161,7 +163,7 @@ If that is a beer spell or a beer item, the texture gets the beer icon. Many oth
 | File | Purpose |
 | --- | --- |
 | `Brewski.toc` | The add-on manifest. |
-| `Core.lua` | The pure core: the IDs and ranks, the beer names and your own names, the chat link rewrite, the drink check, the settings, and the commands. It does not touch the game API. |
+| `Core.lua` | The pure core: the IDs, the ranks and the water of each, the beer names and your own names, the chat link rewrite, the drink check, the settings, and the commands. It does not touch the game API. |
 | `Brewski.lua` | The edges: the texture hook, the tooltip post-calls, the cast bar hook, the chat filters, the speech bubble, and `/brewski`. |
 | `Options.lua` | The options panel in **Options → AddOns**. |
 | `Media/beer.tga` | The icon, 64 × 64. |

@@ -43,14 +43,19 @@ Core.ITEMS = {
 --- NameSubtext "Rank n").
 Core.RANKS = { 5504, 5505, 5506, 6127, 10138, 10139, 10140, 468766 }
 
+--- The item ID of the water that each rank makes, rank 1 first.
+Core.WATERS = { 5350, 2288, 2136, 3772, 8077, 8078, 8079, 231778 }
+
 local TABLES = { spell = Core.SPELLS, item = Core.ITEMS }
 
 --- The beer name of a spell or an item, or nil if it is not beer.
 --- `kind` is "spell" or "item", as GetActionInfo and link types give it.
---- `custom` (optional) is your own spell names: spell ID -> name.
-function Core.Beer(kind, id, custom)
+--- `db` (optional) is the settings, with your own names: `db.names` for
+--- spells, `db.items` for water (ID -> name).
+function Core.Beer(kind, id, db)
   id = tonumber(id)
-  if kind == "spell" and custom and custom[id] then return custom[id] end
+  local own = db and (kind == "spell" and db.names or kind == "item" and db.items)
+  if own and own[id] then return own[id] end
   local names = TABLES[kind]
   return names and names[id] or nil
 end
@@ -58,9 +63,9 @@ end
 --- Gives each spell or item link in a chat message its beer name:
 --- `|Hitem:8078:...|h[Conjured Sparkling Water]|h` gets
 --- `[Conjured Sparkling Beer]`. Other text and links do not change.
-function Core.RewriteLinks(message, custom)
+function Core.RewriteLinks(message, db)
   return (message:gsub("(|H(%a+):(%d+)([^|]*)|h)%[([^%]]*)%]|h", function(head, kind, id, _, name)
-    return head .. "[" .. (Core.Beer(kind, id, custom) or name) .. "]|h"
+    return head .. "[" .. (Core.Beer(kind, id, db) or name) .. "]|h"
   end))
 end
 
@@ -112,9 +117,11 @@ function Core.Settings(db)
   db = type(db) == "table" and db or {}
   if type(db.speak) ~= "boolean" then db.speak = true end
   if type(db.line) ~= "string" or db.line == "" then db.line = Core.DEFAULT_LINE end
-  if type(db.names) ~= "table" then db.names = {} end
-  for id, name in pairs(db.names) do
-    if not Core.SPELLS[id] or type(name) ~= "string" or name == "" then db.names[id] = nil end
+  for key, known in pairs({ names = Core.SPELLS, items = Core.ITEMS }) do
+    if type(db[key]) ~= "table" then db[key] = {} end
+    for id, name in pairs(db[key]) do
+      if not known[id] or type(name) ~= "string" or name == "" then db[key][id] = nil end
+    end
   end
   return db
 end
@@ -130,25 +137,36 @@ function Core.SetLine(db, text)
   return db.line
 end
 
---- Sets your own name for a rank. Empty text or the beer name gives the
---- beer name. Returns the name that the rank has now, or nil for no rank.
-function Core.SetRankName(db, rank, name)
-  local id = Core.RANKS[tonumber(rank)]
+-- Sets your own name for the spell or the water of a rank. Empty text or the
+-- beer name gives the beer name. Returns the name now, or nil for no rank.
+local function SetName(db, kind, rank, name)
+  local ids = kind == "spell" and Core.RANKS or Core.WATERS
+  local id = ids[tonumber(rank)]
   if not id then return nil end
+  local own = kind == "spell" and db.names or db.items
   name = Trim(name)
-  db.names[id] = (name ~= "" and name ~= Core.SPELLS[id]) and name or nil
-  return Core.Beer("spell", id, db.names)
+  own[id] = (name ~= "" and name ~= TABLES[kind][id]) and name or nil
+  return Core.Beer(kind, id, db)
 end
 
-local HELP = "/brewski on | off | say <text> | test | rank [<n> [<name>]]"
+--- Sets your own name for the spell of a rank. See SetName.
+function Core.SetRankName(db, rank, name) return SetName(db, "spell", rank, name) end
 
---- The text of /brewski rank: each rank and its name.
+--- Sets your own name for the water that a rank makes. See SetName.
+function Core.SetWaterName(db, rank, name) return SetName(db, "item", rank, name) end
+
+local HELP = "/brewski on | off | say <text> | test | rank [<n> [<name>]] | water [<n> [<name>]]"
+
+--- The text of /brewski rank and /brewski water: each rank, its spell, and
+--- its water.
 local function RankList(db)
   local lines = {}
   for rank, id in ipairs(Core.RANKS) do
-    lines[#lines + 1] = "Rank " .. rank .. ": " .. Core.Beer("spell", id, db.names)
+    lines[#lines + 1] = string.format("Rank %d: %s (%s)", rank,
+      Core.Beer("spell", id, db), Core.Beer("item", Core.WATERS[rank], db))
   end
-  return "Brewski: " .. table.concat(lines, ", ") .. ". /brewski rank <n> <name> renames one."
+  return "Brewski: " .. table.concat(lines, ", ")
+    .. ". /brewski rank <n> <name> renames a spell, /brewski water <n> <name> its water."
 end
 
 --- Runs a /brewski command on the settings. Returns the text to print, and
@@ -163,11 +181,11 @@ function Core.Command(db, input)
     return 'Brewski: the line is "' .. Core.SetLine(db, rest) .. '".', true
   elseif word == "test" then
     return nil, true
-  elseif word == "rank" then
+  elseif word == "rank" or word == "water" then
     local rank, name = rest:match("^(%d+)%s*(.-)$")
-    local now = rank and Core.SetRankName(db, rank, name)
+    local now = rank and SetName(db, word == "rank" and "spell" or "item", rank, name)
     if not now then return RankList(db) end
-    return "Brewski: rank " .. rank .. " is " .. now .. "."
+    return "Brewski: the " .. (word == "rank" and "spell" or "water") .. " of rank " .. rank .. " is " .. now .. "."
   end
   return string.format('Brewski: the line is %s: "%s". %s', db.speak and "on" or "off", db.line, HELP)
 end

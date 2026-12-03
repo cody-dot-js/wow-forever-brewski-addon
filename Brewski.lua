@@ -9,7 +9,7 @@ local db = Core.Settings(nil)
 
 --- The beer name of a spell or an item, with your own spell names.
 local function Beer(kind, id)
-  return Core.Beer(kind, id, db.names)
+  return Core.Beer(kind, id, db)
 end
 
 -- File IDs of the water icons, from the game. A texture set to one of them
@@ -88,7 +88,7 @@ end
 -- Chat: "You create: [Conjured Sparkling Beer]." and "You have learned a new
 -- spell: [Conjure Beer]."
 local function ChatFilter(_, _, message, ...)
-  local beer = Core.RewriteLinks(message, db.names)
+  local beer = Core.RewriteLinks(message, db)
   if beer ~= message then return false, beer, ... end
 end
 local AddFilter = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
